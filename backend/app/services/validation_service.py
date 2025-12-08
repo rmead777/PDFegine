@@ -8,9 +8,8 @@ import re
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
 
-from app.models import (
-    MergedInvoice, ValidationIssue, Job, JobStatus, IssueCode
-)
+from app.models import MergedInvoice, ValidationIssue, Job
+from app.models.enums import IssueCode
 from app.core.config import settings
 
 

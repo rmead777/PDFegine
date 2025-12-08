@@ -23,11 +23,14 @@ class ExtractionService:
     def __init__(self, db: AsyncSession):
         self.db = db
         self.adapters: Dict[str, ExtractionModelAdapter] = {
-            "gpt-4-vision-preview": OpenAIAdapter("gpt-4-vision-preview"),
-            "gpt-4o": OpenAIAdapter("gpt-4o"),
-            "claude-3-sonnet-20240229": AnthropicAdapter("claude-3-sonnet-20240229"),
-            "claude-3-opus-20240229": AnthropicAdapter("claude-3-opus-20240229"),
-            "claude-3-5-sonnet-20241022": AnthropicAdapter("claude-3-5-sonnet-20241022"),
+            # OpenAI models
+            "gpt-5.1-2025-11-13": OpenAIAdapter("gpt-5.1-2025-11-13"),
+            "gpt-4.1-2025-04-14": OpenAIAdapter("gpt-4.1-2025-04-14"),
+            "gpt-4o-2024-08-06": OpenAIAdapter("gpt-4o-2024-08-06"),
+            # Anthropic models
+            "claude-sonnet-4-5-20250929": AnthropicAdapter("claude-sonnet-4-5-20250929"),
+            "claude-opus-4-5-20251101": AnthropicAdapter("claude-opus-4-5-20251101"),
+            "claude-haiku-4-5": AnthropicAdapter("claude-haiku-4-5"),
         }
 
     async def _load_document_summary(self, job_id: UUID) -> Tuple[DocumentSummary, List[dict]]:

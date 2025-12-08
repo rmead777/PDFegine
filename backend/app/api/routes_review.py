@@ -111,7 +111,7 @@ async def approve_invoice(
         )
 
     if request.approved:
-        invoice.review_status = ReviewStatus.APPROVED
+        invoice.review_status = 'approved'
         if request.canonical_json:
             invoice.canonical_json = request.canonical_json
         if request.vendor_id:
@@ -119,22 +119,23 @@ async def approve_invoice(
         invoice.requires_review = False
 
         if invoice.job:
-            invoice.job.status = JobStatus.READY_TO_SYNC
+            invoice.job.status = 'ready_to_sync'
     else:
-        invoice.review_status = ReviewStatus.REJECTED
+        invoice.review_status = 'rejected'
         if invoice.job:
-            invoice.job.status = JobStatus.FAILED
+            invoice.job.status = 'failed'
 
     invoice.reviewed_at = datetime.utcnow()
     invoice.reviewed_by_user_id = user_id
 
     await db.flush()
+    await db.commit()
     await db.refresh(invoice)
 
     return {
         "id": str(invoice.id),
-        "review_status": invoice.review_status.value,
-        "job_status": invoice.job.status.value if invoice.job else None
+        "review_status": invoice.review_status,
+        "job_status": invoice.job.status if invoice.job else None
     }
 
 

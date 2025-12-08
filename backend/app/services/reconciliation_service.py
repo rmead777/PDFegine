@@ -8,8 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.models import (
-    Job, ExtractionResult, MergedInvoice, ValidationIssue,
-    JobStatus, ReviewStatus, IssueCode
+    Job, ExtractionResult, MergedInvoice, ValidationIssue
 )
 from app.core.config import settings
 
@@ -50,13 +49,13 @@ class ReconciliationService:
             field_confidence_json=confidence,
             has_conflicts=has_conflicts,
             requires_review=has_conflicts or self._needs_review(confidence),
-            review_status=ReviewStatus.PENDING if has_conflicts else ReviewStatus.NOT_REQUIRED
+            review_status='pending' if has_conflicts else 'not_required'
         )
 
         self.db.add(merged_invoice)
         await self.db.flush()
 
-        job.status = JobStatus.VALIDATED if not merged_invoice.requires_review else JobStatus.NEEDS_REVIEW
+        job.status = 'validated' if not merged_invoice.requires_review else 'needs_review'
         await self.db.flush()
 
         await self.db.refresh(merged_invoice)

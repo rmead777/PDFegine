@@ -1,4 +1,5 @@
 """API routes for Job management."""
+import logging
 import math
 from typing import Optional
 from uuid import UUID
@@ -18,6 +19,10 @@ from app.schemas import (
     JobListResponse,
 )
 from app.core.config import settings
+from app.services.storage_service import storage_service
+from app.services.job_processor import JobProcessor
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -47,7 +52,14 @@ async def create_job(
     db.add(job)
     await db.flush()
 
-    storage_path = f"uploads/{job.id}/{file.filename}"
+    # Actually save the uploaded file to disk
+    filename = file.filename or "unknown.pdf"
+    storage_path = await storage_service.save_upload(
+        job.id,
+        filename,
+        file.file
+    )
+    logger.info(f"Saved uploaded file to {storage_path}")
 
     document = Document(
         job_id=job.id,
@@ -168,9 +180,30 @@ async def process_job(
             detail=f"Job is in status {job.status}, expected 'uploaded'"
         )
 
-    job.status = 'processing'
-    await db.flush()
-    await db.refresh(job)
+    # Run the full processing pipeline
+    logger.info(f"Starting processing pipeline for job {job_id}")
+    processor = JobProcessor(db)
+
+    try:
+        await processor.process(job_id)
+    except Exception as e:
+        logger.exception(f"Processing failed for job {job_id}: {e}")
+        # Re-fetch job to get updated status
+        result = await db.execute(select(Job).where(Job.id == job_id))
+        job = result.scalar_one_or_none()
+        if job and job.status != 'failed':
+            job.status = 'failed'
+            job.error_code = 'PROCESSING_ERROR'
+            job.error_details = str(e)
+            await db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Processing failed: {str(e)}"
+        )
+
+    # Re-fetch job with updated status
+    result = await db.execute(select(Job).where(Job.id == job_id))
+    job = result.scalar_one()
 
     return job
 
